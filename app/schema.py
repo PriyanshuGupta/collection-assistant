@@ -108,7 +108,7 @@ Domain vocabulary — map these consistently:
 - "due today" -> days_to_due == 0
 - "1-7 days overdue" (or any "X-Y days") -> dpd between X and Y, inclusive of both ends
 - "unpaid" -> status = "unpaid"; "partial"/"partially paid" -> status = "partial"; "settled"/"cleared"/"paid off" -> status = "paid"
-- "needs follow-up" / "needs a reminder" -> status != "paid" AND dpd between 0 and 7 AND days_to_due <= 7 (the detection window: due within the next 7 days, through 7 days past due — NOT all pre-due accounts)
+- "needs follow-up" / "needs a reminder" -> status != "paid" AND (dpd >= 1 OR risk_tier in ["high", "very_high"]) — accounts that require attention: unpaid and either already overdue or flagged high risk, ranked by priority. There is no upper dpd cap; deeply-overdue accounts need the MOST attention.
 - "high risk" -> risk_tier in ["high", "very_high"]; "low risk" -> risk_tier in ["very_low", "low"]
 - "outstanding" / "owed" / "balance" -> the `outstanding` column
 - "personal loan(s)" -> product = "PL"; "credit card(s)" -> product = "CC"

@@ -3,7 +3,7 @@
 A small AI assistant for a collections team over the provided synthetic dataset
 (2,000 accounts). It does three things through a single chat interface:
 
-1. **Detects** accounts needing follow-up (pre-due through 7 days past due, unpaid).
+1. **Detects** accounts needing follow-up — the ones that require attention: unpaid, and either already overdue or flagged high risk — ranked by priority.
 2. **Answers** natural-language questions over the data ("who's 1–7 days overdue and unpaid in Mumbai?", "total outstanding by risk tier").
 3. **Drafts** a compliant, personalized payment reminder for a given account.
 

@@ -44,38 +44,49 @@ def df():
 
 
 # --- Suite 1: detection edge cases -----------------------------------------
+# Rule: needs follow-up = not paid AND (already overdue OR flagged high risk).
+# No upper dpd cap — deeply-overdue accounts need the MOST attention.
+_HIGH_RISK = ["high", "very_high"]
+
 def test_detection_excludes_paid(df):
     q = needs_followup(df)
     assert (q["status"] != "paid").all()
 
-def test_detection_within_window(df):
+def test_detection_all_require_attention(df):
+    # Every account in the queue is unpaid and either overdue or high risk.
     q = needs_followup(df)
-    assert (q["dpd"] <= 7).all()
-    assert (q["days_to_due"] <= 7).all()
+    assert ((q["dpd"] >= 1) | (q["risk_tier"].isin(_HIGH_RISK))).all()
 
-def test_detection_excludes_deep_overdue(df):
-    q = needs_followup(df)
-    assert (q["dpd"] <= 7).all()  # 8+ dpd is out of scope
+def test_detection_includes_deep_overdue(df):
+    # 8+ dpd is NO LONGER out of scope — it needs the most attention.
+    q_ids = set(needs_followup(df)["account_id"])
+    deep = set(df[(df["dpd"] >= 8) & (df["status"] != "paid")]["account_id"])
+    assert deep and deep <= q_ids
 
 def test_detection_exact_cohort(df):
     # Two-directional: the output must be EXACTLY the qualifying set, not merely a
-    # subset that satisfies the constraints. Catches under-inclusion (e.g. an
-    # off-by-one that silently drops the dpd=7 boundary), which the property tests
-    # above cannot see.
+    # subset that satisfies the constraints. Catches under- and over-inclusion.
     got = set(needs_followup(df)["account_id"])
     expected = set(df[(df["status"] != "paid")
-                      & (df["days_to_due"] <= 7)
-                      & (df["dpd"] <= 7)]["account_id"])
+                      & ((df["dpd"] >= 1) | (df["risk_tier"].isin(_HIGH_RISK)))]["account_id"])
     assert got == expected
 
 def test_detection_boundaries_by_id(df):
     q_ids = set(needs_followup(df)["account_id"])
-    in7 = set(df[(df["dpd"] == 7) & (df["status"] != "paid")]["account_id"])
-    out8 = set(df[(df["dpd"] == 8) & (df["status"] != "paid")]["account_id"])
-    due_today = set(df[(df["days_to_due"] == 0) & (df["status"] != "paid")]["account_id"])
-    assert in7 and in7 <= q_ids            # every non-paid dpd=7 account IS included
-    assert not (out8 & q_ids)              # no dpd=8 account leaks in
-    assert due_today <= q_ids              # due-today (dpd=0) accounts are included
+    # A low-risk, not-yet-overdue unpaid account has nothing to chase yet -> excluded.
+    calm = set(df[(df["dpd"] == 0) & (~df["risk_tier"].isin(_HIGH_RISK))
+                  & (df["status"] != "paid")]["account_id"])
+    # A high-risk account that is not yet overdue still needs attention -> included.
+    predue_high = set(df[(df["dpd"] == 0) & (df["risk_tier"].isin(_HIGH_RISK))
+                         & (df["status"] != "paid")]["account_id"])
+    assert not (calm & q_ids)              # calm pre-due, non-high-risk accounts stay out
+    assert predue_high <= q_ids            # pre-due high-risk accounts are included
+
+def test_detection_scope_narrows_to_segment(df):
+    # A scoped queue is exactly the whole-book queue intersected with the segment.
+    scoped = set(needs_followup(df, {"city": "Mumbai"})["account_id"])
+    expected = set(needs_followup(df)["account_id"]) & set(df[df["city"] == "Mumbai"]["account_id"])
+    assert scoped == expected
 
 
 # --- Suite 2: Q&A executor arithmetic (no LLM) -----------------------------

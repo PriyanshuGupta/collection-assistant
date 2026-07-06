@@ -5,11 +5,12 @@ This is the deterministic heart of the system. It answers "which accounts need
 a reminder right now?" with a rule, not a model, so it is fully reproducible,
 has no failure modes of its own, and keeps working even if the LLM API is down.
 
-The rule (from the brief): an account needs follow-up if it is not already paid
-AND it sits in the window from "due within the next 7 days" through "7 days past
-due". Accounts further past due (8+ dpd) are a different, harder collections
-motion and are deliberately out of scope for this reminder tool — we note that
-rather than silently including or excluding them.
+The rule: an account needs follow-up if it is not already paid AND it requires
+attention — either it is already overdue (dpd >= 1) or it is flagged high risk.
+There is no upper cap on how overdue an account can be: the more days past due,
+the MORE attention it needs, so deeply-overdue accounts belong at the top of the
+queue, not out of scope. Accounts that are calm (not yet due and not high risk)
+are excluded — there is nothing to chase yet.
 
 Priority score is intentionally simple and transparent: more days overdue and
 higher risk and larger balance push an account up the queue. A collections lead
@@ -23,19 +24,36 @@ import pandas as pd
 # Risk tiers as an ordinal scale for scoring.
 _RISK_ORDER = {"very_low": 0, "low": 1, "medium": 2, "high": 3, "very_high": 4}
 
-# The follow-up window (single source of truth for the detection rule). Kept in
-# sync with the "needs follow-up" line in schema.DOMAIN_VOCABULARY.
-FOLLOWUP_MAX_DPD = 7       # include up to 7 days past due; 8+ is hard collections
-FOLLOWUP_PREDUE_DAYS = 7   # and accounts due within the next 7 days (pre-due window)
+# Tiers we treat as "high risk" for attention purposes. Kept in sync with the
+# "high risk" line in schema.DOMAIN_VOCABULARY.
+HIGH_RISK_TIERS = ("high", "very_high")
 
 
-def needs_followup(df: pd.DataFrame) -> pd.DataFrame:
-    """Return the subset of accounts that need a follow-up, unsorted."""
+# Segment dimensions a follow-up ask may be scoped to (e.g. "...in Mumbai").
+# Restricted to categorical columns so the scope is a simple, validatable equality.
+SCOPE_COLUMNS = ("city", "product", "borrower_type", "risk_tier")
+
+
+def needs_followup(df: pd.DataFrame, scope: dict | None = None) -> pd.DataFrame:
+    """Return the subset of accounts that need a follow-up, unsorted.
+
+    Attention criteria: not yet paid, and either already overdue or flagged high
+    risk. No upper dpd cap — deeply-overdue accounts need the most attention.
+
+    `scope` optionally narrows to a segment (e.g. {"city": "Mumbai"}) so a scoped
+    ask uses this same rule rather than reconstructing it elsewhere. Only the
+    columns in SCOPE_COLUMNS are honoured; unknown keys are ignored.
+    """
     mask = (
         (df["status"] != "paid")
-        & (df["days_to_due"] <= FOLLOWUP_PREDUE_DAYS)  # due within a week, or overdue
-        & (df["dpd"] <= FOLLOWUP_MAX_DPD)              # but not yet deep into hard collections
+        & (
+            (df["dpd"] >= 1)                            # already overdue, or...
+            | (df["risk_tier"].isin(HIGH_RISK_TIERS))  # ...flagged high risk while unpaid
+        )
     )
+    for col, val in (scope or {}).items():
+        if col in SCOPE_COLUMNS:
+            mask &= (df[col] == val)
     return df[mask].copy()
 
 
@@ -54,9 +72,9 @@ def priority_score(df: pd.DataFrame) -> pd.Series:
     return dpd_component + risk_component + bal_component
 
 
-def followup_queue(df: pd.DataFrame) -> pd.DataFrame:
+def followup_queue(df: pd.DataFrame, scope: dict | None = None) -> pd.DataFrame:
     """The detection output: accounts needing follow-up, ranked by priority."""
-    q = needs_followup(df)
+    q = needs_followup(df, scope)
     q = q.assign(priority=priority_score(q))
     q = q.sort_values("priority", ascending=False)
     cols = [
@@ -67,9 +85,9 @@ def followup_queue(df: pd.DataFrame) -> pd.DataFrame:
     return q[cols].reset_index(drop=True)
 
 
-def followup_summary(df: pd.DataFrame) -> dict:
+def followup_summary(df: pd.DataFrame, scope: dict | None = None) -> dict:
     """Counts per bucket within the follow-up queue, for the UI header."""
-    q = needs_followup(df)
+    q = needs_followup(df, scope)
     return {
         "total": len(q),
         "by_bucket": q["bucket"].value_counts().to_dict(),

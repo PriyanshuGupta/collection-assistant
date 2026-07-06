@@ -26,7 +26,7 @@ import logging
 import re
 import pandas as pd
 
-from .schema import llm_schema_context, TODAY
+from .schema import llm_schema_context, TODAY, CATEGORICAL_VALUES
 from .qa import QUERY_TOOL, execute_spec
 from .detection import followup_queue, followup_summary
 from .drafting import draft_reminder
@@ -45,11 +45,25 @@ GUARD_MIN = 100        # only ground material figures; ordinals/small counts phr
 DETECT_TOOL = {
     "name": "detect_followups",
     "description": (
-        "Return accounts needing follow-up today — not paid, and due within the next "
-        "7 days through 7 days past due — ranked by a transparent priority score, plus "
-        "summary totals. Takes no arguments. Use for 'who needs a reminder/follow-up'."
+        "Return accounts needing follow-up today — the ones that require attention: not "
+        "paid, and either already overdue or flagged high risk — ranked by a transparent "
+        "priority score, plus summary totals. Use for 'who needs a reminder/follow-up'. "
+        "Optionally scope to a segment with any of city / product / borrower_type / "
+        "risk_tier (e.g. city='Mumbai' for 'who needs follow-up in Mumbai?'); omit for "
+        "the whole book."
     ),
-    "input_schema": {"type": "object", "properties": {}},
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "city": {"type": "string"},
+            "product": {"type": "string", "enum": ["PL", "CC"]},
+            "borrower_type": {"type": "string", "enum": ["new", "repeat"]},
+            "risk_tier": {
+                "type": "string",
+                "enum": ["very_low", "low", "medium", "high", "very_high"],
+            },
+        },
+    },
 }
 DRAFT_TOOL = {
     "name": "draft_reminder",
@@ -117,10 +131,13 @@ rows and cannot be trusted for a "which of those…" follow-up. Answer in the sa
 vs. a number) you showed before.
 - When you draft a reminder, include the full draft text in your reply so the user can read and edit it — \
 do not merely say a draft is ready or point to it.
-- "Needs follow-up" ALWAYS means the detection window: not paid, dpd between 0 and 7, AND days_to_due <= 7. \
-detect_followups returns this for the whole book. For a city/segment ("...in Mumbai"), issue ONE query_accounts \
-call with exactly those filters (status neq paid, dpd between 0 and 7, days_to_due lte 7) — never widen it to \
-all pre-due accounts, and don't also call detect_followups (its whole-book table is unrelated to the scoped ask).
+- "Needs follow-up" ALWAYS means the accounts that require attention: not paid, AND (dpd >= 1 OR risk_tier in \
+["high", "very_high"]). There is no upper dpd cap — deeply-overdue accounts need the most attention. \
+detect_followups returns this ranked queue. For a city/segment ("...in Mumbai", "credit-card follow-ups", \
+"follow-ups for new borrowers"), call detect_followups with the matching scope argument (city / product / \
+borrower_type / risk_tier) — it applies the same rule to that segment. Do NOT rebuild the follow-up rule out \
+of query_accounts filters; that path can't express the "overdue OR high risk" condition and would give a \
+different, wrong set.
 
 Hard rules:
 - NEVER state a number, amount, count, or total that a tool did not return. If you need a \
@@ -228,9 +245,23 @@ def _run_query(df, spec):
 
 
 @traceable(name="detect_followups", process_inputs=_no_df)
-def _run_detect(df):
-    q, s = followup_queue(df), followup_summary(df)
-    view = (f"{s['total']} accounts need follow-up; Rs {s['total_outstanding']:,} outstanding. "
+def _run_detect(df, tool_input=None):
+    # Optional segment scope (city / product / borrower_type / risk_tier). Validate
+    # each value exists, exactly as the query validator does, so a typo'd city
+    # ("Bombay") is rejected rather than silently returning an empty queue.
+    scope = {}
+    for col, val in (tool_input or {}).items():
+        if col not in CATEGORICAL_VALUES:
+            continue
+        if val not in CATEGORICAL_VALUES[col]:
+            msg = (f"'{val}' is not a known {col}. Valid values: "
+                   f"{', '.join(CATEGORICAL_VALUES[col])}.")
+            return (msg, None, set())
+        scope[col] = val
+
+    q, s = followup_queue(df, scope), followup_summary(df, scope)
+    where = f" in {'/'.join(scope.values())}" if scope else ""
+    view = (f"{s['total']} accounts need follow-up{where}; Rs {s['total_outstanding']:,} outstanding. "
             f"By bucket: {s['by_bucket']}. Top of the ranked queue:\n"
             f"{q.head(TOP_N_TO_LLM).to_string(index=False)}")
     return (view, q, _numbers_in(q) | _numbers_in(str(s)))
@@ -290,7 +321,7 @@ def _dispatch(df, name, tool_input):
     if name == "query_accounts":
         return (*_run_query(df, tool_input), None)
     if name == "detect_followups":
-        return (*_run_detect(df), None)
+        return (*_run_detect(df, tool_input), None)
     if name == "draft_reminder":
         return _run_draft(df, tool_input)
     if name == "restructure_options":
