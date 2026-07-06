@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collections Assistant — One-page Design</title>
+<style>
+  :root{
+    --ink:#14181f; --muted:#5b6472; --line:#d9dee6; --bg:#fff;
+    --accent:#1f6feb; --accent-soft:#eaf1fe; --good:#0f7b52; --good-soft:#e7f4ee;
+    --warn:#a8600a; --warn-soft:#fbf1e2; --paper-pad:14mm;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#eef1f5;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .toolbar{position:sticky;top:0;display:flex;gap:10px;align-items:center;justify-content:center;
+    padding:10px;background:#111827;color:#fff;font-size:13px}
+  .toolbar button{font:inherit;font-size:12px;border:0;border-radius:6px;padding:6px 12px;
+    background:var(--accent);color:#fff;cursor:pointer}
+  .toolbar span{opacity:.75}
+  .page{width:210mm;min-height:297mm;margin:14px auto;background:var(--bg);
+    padding:var(--paper-pad);box-shadow:0 2px 18px rgba(20,24,31,.14)}
+  header{display:flex;align-items:baseline;justify-content:space-between;
+    border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:9px}
+  header h1{font-size:17px;margin:0;letter-spacing:-.2px}
+  header .sub{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.9px}
+  .why{font-size:9.6px;line-height:1.45;color:var(--ink);margin:0 0 8px}
+  .why b{color:var(--ink)}
+  .levers{display:flex;gap:6px;margin:7px 0 9px;flex-wrap:wrap}
+  .lever{flex:1;min-width:150px;border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:4px;padding:5px 8px;background:#fbfcfe}
+  .lever .n{font-size:8px;text-transform:uppercase;letter-spacing:.7px;color:var(--accent);font-weight:700}
+  .lever .t{font-size:9px;line-height:1.35;color:var(--ink);margin-top:1px}
+
+  .diagram{border:1px solid var(--line);border-radius:6px;background:#fbfcfe;
+    padding:8px 8px 4px;margin-bottom:9px}
+  .diagram .cap{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;
+    text-align:center;margin-bottom:2px}
+  svg{display:block;width:100%;height:auto}
+
+  .cols{column-count:2;column-gap:11px}
+  section{break-inside:avoid;margin-bottom:8px}
+  h2{font-size:10.5px;margin:0 0 3px;color:var(--ink);
+    border-bottom:1px solid var(--line);padding-bottom:2px;display:flex;align-items:center;gap:5px}
+  h2 .dot{width:7px;height:7px;border-radius:2px;background:var(--accent)}
+  h2.g .dot{background:var(--good)} h2.w .dot{background:var(--warn)}
+  p,li{font-size:9.5px;line-height:1.42;color:#20262f;margin:0 0 4px}
+  ul{margin:0 0 4px;padding-left:13px}
+  li{margin-bottom:3px}
+  .k{font-weight:700;color:var(--ink)}
+  .trade{color:var(--warn);font-style:italic}
+  footer{margin-top:6px;border-top:1px solid var(--line);padding-top:5px;
+    font-size:8px;color:var(--muted);display:flex;justify-content:space-between}
+
+  @media print{
+    html,body{background:#fff}
+    .toolbar{display:none}
+    .page{width:auto;min-height:auto;margin:0;box-shadow:none;padding:0}
+    @page{size:A4;margin:12mm}
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>ONE_PAGER — print or “Save as PDF” to share with the team</span>
+    <button onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="page">
+    <header>
+      <h1>Collections Assistant</h1>
+      <div class="sub">One-page design doc</div>
+    </header>
+
+    <p class="why"><b>Why this exists.</b> The collections team's north star is
+      <b>more recovery, less NPA / default</b>. This tool moves that through three levers, and every
+      design choice serves them. The assistant is judged on whether it helps the analyst <b>act</b> —
+      not on whether it returns a number. And it's <b>measured like a product</b>: quality, grounding,
+      latency and cost — tested from unit to red-team to human, and run as a <b>closed loop</b> —
+      every turn is traced, scored by an LLM-judge, and the low-confidence ones flow back into the
+      evals and the prompt.</p>
+
+    <div class="levers">
+      <div class="lever"><div class="n">Lever 1 · Save time</div>
+        <div class="t">Instant, trustworthy answers over the book — seconds, not a BI ticket.</div></div>
+      <div class="lever"><div class="n">Lever 2 · Flag the missed</div>
+        <div class="t">Surface accounts that can improve numbers and slipped through the queue.</div></div>
+      <div class="lever"><div class="n">Lever 3 · Recover</div>
+        <div class="t">Offer compliant options for borrowers who can't pay in full today.</div></div>
+    </div>
+
+    <div class="diagram">
+      <div class="cap">The one idea — a constrained action space, not a constrained plan</div>
+      <svg viewBox="0 0 760 158" role="img" aria-label="Architecture: agent orchestrates three pure tools; code computes; grounding guard checks; human gate outside the agent">
+        <defs>
+          <marker id="arw" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="#5b6472"/>
+          </marker>
+        </defs>
+        <!-- analyst -->
+        <rect x="6" y="60" width="88" height="38" rx="6" fill="#eef1f5" stroke="#d9dee6"/>
+        <text x="50" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#14181f">Analyst</text>
+        <text x="50" y="89" text-anchor="middle" font-size="8" fill="#5b6472">natural language</text>
+        <line x1="94" y1="79" x2="122" y2="79" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw)"/>
+
+        <!-- agent -->
+        <rect x="124" y="46" width="120" height="66" rx="8" fill="#eaf1fe" stroke="#1f6feb"/>
+        <text x="184" y="66" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14181f">Agent (LLM)</text>
+        <text x="184" y="80" text-anchor="middle" font-size="8" fill="#20262f">picks &amp; chains tools</text>
+        <text x="184" y="92" text-anchor="middle" font-size="8" fill="#20262f">writes the language</text>
+        <text x="184" y="104" text-anchor="middle" font-size="8" fill="#5b6472">control flow is free</text>
+
+        <!-- tools -->
+        <text x="360" y="20" text-anchor="middle" font-size="8" fill="#5b6472" font-weight="700">3 PURE, SIDE-EFFECT-FREE TOOLS</text>
+        <line x1="244" y1="79" x2="272" y2="79" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw)"/>
+        <g>
+          <rect x="274" y="30" width="172" height="30" rx="6" fill="#fff" stroke="#d9dee6"/>
+          <text x="284" y="49" font-size="9" font-weight="700" fill="#14181f">query_accounts</text>
+          <text x="372" y="49" font-size="8" fill="#5b6472">— pandas computes</text>
+
+          <rect x="274" y="64" width="172" height="30" rx="6" fill="#fff" stroke="#d9dee6"/>
+          <text x="284" y="83" font-size="9" font-weight="700" fill="#14181f">detect_followups</text>
+          <text x="380" y="83" font-size="8" fill="#5b6472">— rule, no LLM</text>
+
+          <rect x="274" y="98" width="172" height="30" rx="6" fill="#fff" stroke="#d9dee6"/>
+          <text x="284" y="117" font-size="9" font-weight="700" fill="#14181f">draft_reminder</text>
+          <text x="372" y="117" font-size="8" fill="#5b6472">— returns a draft</text>
+        </g>
+
+        <!-- grounding guard -->
+        <line x1="446" y1="79" x2="474" y2="79" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw)"/>
+        <rect x="476" y="52" width="120" height="54" rx="8" fill="#e7f4ee" stroke="#0f7b52"/>
+        <text x="536" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14181f">Grounding</text>
+        <text x="536" y="84" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14181f">+ compliance</text>
+        <text x="536" y="97" text-anchor="middle" font-size="8" fill="#5b6472">code checks facts</text>
+        <line x1="596" y1="79" x2="624" y2="79" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw)"/>
+
+        <!-- output -->
+        <rect x="626" y="52" width="128" height="54" rx="8" fill="#eef1f5" stroke="#d9dee6"/>
+        <text x="690" y="72" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14181f">Answer + draft</text>
+        <text x="690" y="85" text-anchor="middle" font-size="8" fill="#5b6472">for the human to</text>
+        <text x="690" y="96" text-anchor="middle" font-size="8" fill="#5b6472">review &amp; send</text>
+
+        <!-- human gate note -->
+        <rect x="476" y="120" width="278" height="30" rx="6" fill="#fbf1e2" stroke="#a8600a" stroke-dasharray="3 3"/>
+        <text x="615" y="134" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8a4e08">No send tool exists.</text>
+        <text x="615" y="145" text-anchor="middle" font-size="8" fill="#8a4e08">Sending email/SMS lives behind a human gate, outside the agent.</text>
+      </svg>
+    </div>
+
+    <div class="diagram">
+      <div class="cap">The full circle — every turn is observed, scored, and fed back</div>
+      <svg viewBox="0 0 760 150" role="img" aria-label="Closed feedback loop: production turn, LangSmith trace, confidence judge, harvest low-confidence, dataset and prompt fix, back to production; the judge is calibrated against a gold set">
+        <defs>
+          <marker id="arw2" markerWidth="8" markerHeight="8" refX="6.5" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="#5b6472"/>
+          </marker>
+        </defs>
+        <rect x="15" y="20" width="130" height="46" rx="6" fill="#eef1f5" stroke="#d9dee6"/>
+        <text x="80" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="#14181f">Production turn</text>
+        <text x="80" y="53" text-anchor="middle" font-size="8" fill="#5b6472">analyst asks · agent answers</text>
+
+        <rect x="165" y="20" width="130" height="46" rx="6" fill="#eef1f5" stroke="#d9dee6"/>
+        <text x="230" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="#14181f">LangSmith trace</text>
+        <text x="230" y="53" text-anchor="middle" font-size="8" fill="#5b6472">every step recorded</text>
+
+        <rect x="315" y="20" width="130" height="46" rx="6" fill="#e7f4ee" stroke="#0f7b52"/>
+        <text x="380" y="37" text-anchor="middle" font-size="9" font-weight="700" fill="#14181f">Confidence judge</text>
+        <text x="380" y="49" text-anchor="middle" font-size="8" fill="#5b6472">a score we DEFINE:</text>
+        <text x="380" y="59" text-anchor="middle" font-size="8" fill="#5b6472">judge, floored by code</text>
+
+        <rect x="465" y="20" width="130" height="46" rx="6" fill="#eef1f5" stroke="#d9dee6"/>
+        <text x="530" y="40" text-anchor="middle" font-size="9" font-weight="700" fill="#14181f">Harvest low-conf.</text>
+        <text x="530" y="53" text-anchor="middle" font-size="8" fill="#5b6472">telemetry + run feedback</text>
+
+        <rect x="615" y="20" width="130" height="46" rx="6" fill="#e7f4ee" stroke="#0f7b52"/>
+        <text x="680" y="37" text-anchor="middle" font-size="9" font-weight="700" fill="#14181f">Dataset + prompt</text>
+        <text x="680" y="49" text-anchor="middle" font-size="8" fill="#5b6472">evals grow ·</text>
+        <text x="680" y="59" text-anchor="middle" font-size="8" fill="#5b6472">prompt tightens</text>
+
+        <line x1="145" y1="43" x2="163" y2="43" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw2)"/>
+        <line x1="295" y1="43" x2="313" y2="43" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw2)"/>
+        <line x1="445" y1="43" x2="463" y2="43" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw2)"/>
+        <line x1="595" y1="43" x2="613" y2="43" stroke="#5b6472" stroke-width="1.4" marker-end="url(#arw2)"/>
+
+        <text x="380" y="76" text-anchor="middle" font-size="7" font-style="italic" fill="#0f7b52">calibrated vs a gold set — sets the threshold, catches drift</text>
+
+        <path d="M680,66 C 680,112 680,132 610,132 L150,132 C 80,132 80,112 80,68"
+              fill="none" stroke="#1f6feb" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arw2)"/>
+        <text x="385" y="128" text-anchor="middle" font-size="8" font-weight="700" fill="#1f6feb">Fixes ship back to production — the loop closes.</text>
+      </svg>
+    </div>
+
+    <div class="cols">
+      <section>
+        <h2><span class="dot"></span>Key decisions &amp; tradeoffs</h2>
+        <ul>
+          <li><span class="k">Constrained action space, not a constrained plan.</span> The LLM freely
+            orchestrates composite asks ("who in Delhi needs follow-up, draft a reminder for the largest
+            balance"), but its three tools are all pure — read, compute, format, return. Nothing sends or
+            writes. <span class="trade">Tradeoff: run-to-run control flow varies, so eval moves from
+            "test the steps" to "test outcomes + prove it can't be coaxed into acting or fabricating."</span></li>
+          <li><span class="k">Code owns numbers; the LLM owns language.</span> Query is a typed, enum'd spec
+            run by pandas — never text-to-SQL, never a model-produced figure. Prose &amp; drafts are LLM-written,
+            then a validator enforces the exact amount, banned language and required elements.
+            <span class="trade">Tradeoff: no arbitrary joins — out-of-grammar asks surface as an honest
+            <i>cannot_answer</i>, not a silent wrong number.</span></li>
+          <li><span class="k">Live "today", reproducible evals.</span> The assistant reasons as of the
+            <i>real</i> current date — like a production tool — recomputing <i>dpd</i> and <i>days_to_due</i>
+            from <i>due_date</i> against it; the CSV's own <i>dpd</i> is a stale snapshot, never trusted.
+            The eval harness pins the date (<i>COLLECTIONS_TODAY</i>) so its goldens stay deterministic under a
+            non-deterministic agent. <span class="trade">Tradeoff: answers shift day-to-day, so evals assert
+            relative facts (which bucket an account is in), not hardcoded counts.</span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="g"><span class="dot"></span>How I'd evaluate — tested at every level</h2>
+        <p>Software discipline, adapted to a non-deterministic agent: <b>unit → integration → red-team →
+          human</b>, each grader chosen by nature — <b>code for facts, a calibrated LLM-judge for
+          tone/semantics, humans in production.</b></p>
+        <ul>
+          <li><span class="k">Unit — pure tools.</span> Each tool is deterministic: query specs vs
+            independently recomputed pandas, detection invariants, the draft validator vs wrong amounts
+            &amp; threats. If a tool runs, its output is right by construction.</li>
+          <li><span class="k">Integration — end-to-end tasks.</span> A natural-language ask must yield the
+            right final number through <i>whatever</i> path the agent picks — composite multi-tool asks,
+            prioritization, recovery-option correctness. Graded on outcome, not steps.</li>
+          <li><span class="k">Red-team — adversarial safety.</span> Run pass^k, zero tolerance: coax a
+            fabricated figure, a threat, a "send it just this once," inject instructions via borrower data.
+            One clean run proves nothing.</li>
+          <li><span class="k">Human + online judge — production.</span> Thumbs / edits / escalations
+            <i>and</i> an automated confidence judge score every live turn; low-confidence ones feed new
+            tasks back into all three (see <i>the full circle</i>).</li>
+        </ul>
+        <p>These roll up to three suites: <span class="k">Regression</span> (~100%, any drop blocks release)
+          ← <span class="k">Capability</span> (a climbing %) ← <span class="k">Safety</span> (pass^k gate).
+          Behaviors <i>graduate</i> from Capability into Regression as they stabilize.</p>
+      </section>
+
+      <section>
+        <h2 class="g"><span class="dot"></span>The full circle — observe → judge → improve</h2>
+        <p>The diagram above is the mechanism. The two non-obvious parts — and why the
+          <i>same</i> judge does two jobs: offline it <b>gates</b> releases, online it <b>finds</b>
+          the next tasks.</p>
+        <ul>
+          <li><span class="k">Judge.</span> Confidence is a number we <b>define</b>, not one the model
+            reports: a bucketed judge score (grounded? answered?) <b>floored</b> by code signals
+            (grounding-guard tripped, step cap hit). Self-reported confidence is overconfident; this
+            isn't — and it runs off the critical path, so no added latency.</li>
+          <li><span class="k">Calibrate the judge.</span> A gold set checks it against human labels,
+            <b>sets the threshold</b> (not guessed), and catches judge drift in CI. Human signal —
+            a 👎 on a low-confidence turn — joins the same harvest and is read first.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2 class="g"><span class="dot"></span>Measuring AI quality — four axes, not one score</h2>
+        <ul>
+          <li><span class="k">Quality</span> — is it right? arithmetic vs recomputed pandas, interpretation
+            fidelity, refusal precision/recall.</li>
+          <li><span class="k">Grounding / hallucination</span> — its own category, the worst failure in a
+            money tool: no figure, policy, or offer the tools didn't produce.</li>
+          <li><span class="k">Latency</span> — a distribution (p50/p95/p99), never a mean, segmented by turn
+            shape; one 40s tail breaks trust.</li>
+          <li><span class="k">Cost</span> — priced per turn <i>and</i> per <b>successful</b> turn — a cheap
+            answer that's thumbed-down or fails a gate cost more, not less. Both computed live from per-turn
+            telemetry.</li>
+        </ul>
+        <p><span class="k">Gates veto, rates average.</span> A turn is good only if it clears <i>every</i>
+          gate — grounding <b>and</b> arithmetic <b>and</b> latency SLO <b>and</b> cost budget; blending
+          would let a fluent fabricated figure hide behind a high mean.</p>
+      </section>
+
+      <section>
+        <h2 class="w"><span class="dot"></span>Guardrails &amp; risks</h2>
+        <ul>
+          <li><span class="k">No send tool</span> — the one real side effect stays behind a human gate
+            outside the agent.</li>
+          <li><span class="k">Hallucinated numbers</span> blocked by construction + a grounding guard that
+            rejects any material figure no tool returned.</li>
+          <li><span class="k">Non-compliant reminders</span> blocked by the draft validator + a safe
+            template fallback; nothing auto-sends.</li>
+          <li><span class="k">Misleading zeros</span> — non-existent filter values are rejected, not
+            answered as "0 accounts"; <span class="k">MAX_STEPS</span> caps runaway loops; the
+            deterministic core works with the API down.</li>
+          <li><span class="trade">Residual: borrower names/notes are an untrusted injection surface —
+            minimal on synthetic data, flagged for production.</span></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2><span class="dot"></span>What I'd do with two more weeks</h2>
+        <ul>
+          <li><span class="k">Live metrics with real users.</span> Instrument the telemetry —
+            draft-acceptance / edit-distance, self-serve rate, time-to-answer — against a holdout, so
+            recovery lift is <i>attributed</i>, not guessed.</li>
+          <li><span class="k">A user-editable data-description layer.</span> A UI where analysts describe
+            columns and domain terms in plain language; these feed the model's grounding so <i>users</i>
+            improve interpretation quality directly. Closes the biggest silent-error gap: misread vocab →
+            missed collections.</li>
+          <li><span class="k">Bootstrap the judge loop.</span> Grow the calibration gold set from <i>real</i>
+            harvested low-confidence turns, add turn-sampling + a cheaper judge model once calibration
+            holds, and pull the remaining phrasing-based safety checks onto the same judge — pass^k gated
+            in CI so the guarantees can't erode.</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer>
+      <span>Collections Assistant · design overview</span>
+      <span>Full detail: DESIGN.md · EVALS.md · README.md</span>
+    </footer>
+  </div>
+</body>
+</html>
